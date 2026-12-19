@@ -1,0 +1,72 @@
+# Installs the newest release the way the README says and runs it, on every platform: weekly, after the release workflow
+# publishes, and when this file or the README changes. Kept in the TradersPost repository and published with each release.
+name: Install check
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unix:
+    name: Install script on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+    steps:
+      - name: Install
+        env:
+          TP_INSTALL_DIR: ${{ runner.temp }}/tp-bin
+        run: |
+          curl -fsSL https://github.com/TradersPost/traderspost-cli/releases/latest/download/install.sh | sh
+          echo "${TP_INSTALL_DIR}" >> "$GITHUB_PATH"
+      - name: It runs
+        run: |
+          tp --version
+          tp --help > /dev/null
+          tp orders --help > /dev/null
+
+  windows:
+    name: Install script on Windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install
+        shell: pwsh
+        env:
+          TP_INSTALL_DIR: ${{ runner.temp }}\tp-bin
+        run: |
+          irm https://github.com/TradersPost/traderspost-cli/releases/latest/download/install.ps1 | iex
+          "$env:TP_INSTALL_DIR" | Out-File -FilePath $env:GITHUB_PATH -Append
+      - name: It runs
+        shell: pwsh
+        run: |
+          tp --version
+          tp --help | Out-Null
+          tp orders --help | Out-Null
+
+  checksums:
+    name: Release checksums are signed
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: sigstore/cosign-installer@v4.1.4
+      - name: Verify the signature of checksums.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo TradersPost/traderspost-cli --pattern 'checksums.txt*'
+          ls checksums.txt*
+          cosign verify-blob checksums.txt \
+            --bundle checksums.txt.sigstore.json \
+            --certificate-identity-regexp '^https://github.com/TradersPost/traderspost/\.github/workflows/traderspost-cli\.yml@refs/tags/cli/v' \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com
