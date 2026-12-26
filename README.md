@@ -28,6 +28,88 @@ tp orders create "My account" --symbol AAPL --side buy --quantity 1 --order-type
 
 `tp login` asks for read, configuration and **paper** trading by default. For scripts and CI, set `TP_TOKEN` to a personal API token.
 
+## Examples
+
+Replace `"Alpaca Paper"` with the name or id of one of your accounts, and the values in `<angle brackets>` with ids that the list
+commands show. A command that works on a connection account can leave it out once you set a default:
+
+```bash
+tp config set account "Alpaca Paper"
+```
+
+### Accounts and market data
+
+```bash
+tp connection-accounts list
+tp connection-accounts get-broker-account "Alpaca Paper"          # cash, equity and buying power, read from the broker
+tp quotes get "Alpaca Paper" --symbol AAPL
+tp quotes list "Alpaca Paper" --symbols AAPL,MSFT,BTC-USD --watch
+tp tickers list --query MNQ --include-contracts                   # futures roots and their contracts
+tp options list-expirations "Alpaca Paper" --symbol AAPL
+tp options list-strikes "Alpaca Paper" --symbol AAPL --expiration-date <yyyy-mm-dd> --option-type call
+```
+
+### Orders
+
+```bash
+tp orders create "Alpaca Paper" --symbol AAPL --side buy --quantity 1 --order-type market --dry-run
+tp orders create "Alpaca Paper" --symbol AAPL --side buy --quantity 1 --order-type limit --limit-price 190.50
+tp orders create "Alpaca Paper" --symbol AAPL --side sell --quantity 1 --order-type stop --stop-price 180 --time-in-force gtc
+tp orders create "Alpaca Paper" --symbol BTC-USD --side buy --notional 25 --order-type market --time-in-force gtc
+tp orders list "Alpaca Paper"                                     # open orders
+tp orders list "Alpaca Paper" --status all --symbols AAPL,MSFT
+tp orders get "Alpaca Paper" <order-id>
+tp orders modify "Alpaca Paper" <order-id> --limit-price 191
+tp orders cancel "Alpaca Paper" <order-id>
+tp orders cancel-all "Alpaca Paper" --dry-run
+```
+
+### Positions
+
+```bash
+tp positions list "Alpaca Paper" --watch
+tp positions get "Alpaca Paper" AAPL
+tp positions close "Alpaca Paper" AAPL --dry-run                  # without --dry-run it asks first, then sends the exit order
+tp positions close-all "Alpaca Paper" --dry-run
+```
+
+### Strategies, subscriptions and signals
+
+```bash
+tp strategies create --name "Breakout" --asset-class us_equity
+tp strategies list --enabled --order-by newest_first
+tp strategies get-webhook <strategy-id>                           # the address your alerts are sent to
+tp subscriptions create --strategy-id <strategy-id> --connection-account-id <account-id> --mode paper
+tp subscriptions list
+tp subscriptions check-ticker-rollover                            # expired futures contracts
+tp signals build --strategy-id <strategy-id> --source tradingview --body '{"payload": {"ticker": "AAPL", "action": "buy"}}'
+tp signals submit --strategy-id <strategy-id> --body '{"payload": {"ticker": "AAPL", "action": "buy"}}' --dry-run
+tp signals list --date-range today --status failed
+tp trades list --date-range last_7_days --symbol AAPL
+tp trades approve <trade-id>                                      # sends the orders of a manual trade to the broker
+```
+
+### Streaming
+
+```bash
+tp streaming all                                                  # a dashboard of orders and positions
+tp streaming all AAPL MSFT --account "Alpaca Paper"
+tp streaming quotes BTC-USD -o json --min-interval-ms 1000
+tp streaming orders
+tp streaming positions
+```
+
+### Safety and scripting
+
+```bash
+tp connection-accounts lock "Alpaca Paper" --duration 30          # asks first: no new entries for 30 minutes, exits still go out
+tp strategies disable <strategy-id>
+tp positions list "Alpaca Paper" -f 'data[].symbol'
+tp orders list "Alpaca Paper" -o json > open-orders.json
+tp orders cancel-all "Alpaca Paper" --yes                         # --yes skips the question, for scripts
+tp api GET /v1/account
+```
+
 ## What you can do
 
 - **Every operation of the API.** `tp --help` lists the commands, and `tp <command> --help` starts with examples to copy.
