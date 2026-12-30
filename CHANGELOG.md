@@ -2,6 +2,56 @@
 
 What changed in `tp` for the people who use it, newest first.
 
+## 0.6.0
+
+**Breaking changes**
+
+- The quantity and market value of a short position are negative in position lists. A script that negated either should take its absolute value first.
+- Streamed quotes name their source as other commands do: `binance`, `bybit`, `crypto-com`, `kraken` or `ts`.
+- A position's unrealized P&L, market value and average entry price are empty (`null`) when the broker does not report them, not `0`.
+
+**Fixed**
+
+- An empty `--account`, such as from an unset shell variable, is refused. It used to follow every account.
+
+**New**
+
+- `tp bars list` shows the historical price bars (candlesticks) of a symbol from your broker, and `tp bars list-market-data` those of TradersPost's own market data.
+- `tp listen` acts on order and position events, and on signal and trade events where the server offers them, as they happen: it prints each as a line of JSON, runs a command (`--exec`), shows a desktop notification (`--notify`) or sends a signed POST to your URL (`--forward-to`). `--on` picks the events and `--test` sends a sample. After a reconnect or a restart it reads how orders ended meanwhile. With `--forward-to` or `--exec`, events are kept on disk until delivered and retried for up to a day (`--retry-for`), a status file says what is delivered and waiting, and `--concurrency` sets how many run at once. It exits with an error when a stream you asked for ends for good. Signal and trade events need the scope `stream:events` and a server that offers them: run `tp login` again if your login is older. It passes on types of those events that are added later. It refuses TradersPost webhook URLs.
+- `tp streaming events` prints the signals your account receives and the trades that are submitted, fail, are rejected, ignored or replaced, as they happen. It needs the scope `stream:events`: a login from before it needs `tp login` again.
+- `tp dashboard` is one full screen for your accounts: balances and open profit or loss of each, then the positions, orders and pending trades of one, then a symbol of it. You can place, change and cancel orders, close a position, and cancel every order or close every position of an account there. Each shows a preview and is sent only when you answer `y`, and a live account is marked. It reads nothing on a timer: order and position events update it, equity and the P&L of each position move with the quotes, and `r` reads again.
+- Today's P&L of an account in `tp dashboard` is the Day's P&L of the web app, for Tradovate too, where the broker reports it. For other brokers it stays the sum of the open positions'.
+- Order forms, confirmations, results and the screen of an order in `tp dashboard` open in a box over the screen, which stays where it was.
+- A new order in `tp dashboard` can be given as an amount of money instead of a quantity, where the broker takes fractional orders.
+- Left and right step the quantity or amount of an order form in `tp dashboard` down and up.
+- The account's equity, buying power and profit stay in sight on the screen of a symbol in `tp dashboard`.
+- A `tp dashboard` window of 30 rows or more keeps its boxes and profit bars however many rows a screen has.
+- `tp dashboard` neither reads nor shows balances for a broker that reports none (ProjectX and the prop firms on it).
+- `tp dashboard` asks once more, a few seconds later, for a read that found the API unavailable.
+- A `tp dashboard` close shows the estimated price, value and open P&L from the streamed quote where the broker's preview gives none.
+- `s` on an order in a `tp dashboard` account opens its symbol.
+- `tp dashboard` shows a leveraged account's exposure (what its positions are worth, and how many times its equity) instead of an allocation of its equity.
+- `tp dashboard` shows live prices for an account whose broker sends none (such as Tradovate), from the feed the web app uses.
+- Symbol search in `tp dashboard` lists the dated futures contracts, nearest expiration first.
+- The browser page after `tp login` is new: it says the sign-in was approved, to be finished in the terminal, and offers commands to try next.
+- `tp dashboard` marks a live account with a red badge and a banner, follows a light or dark terminal, and takes the answer to a question only once it has been on screen for a moment. A paste never answers one.
+- What came of an order in `tp dashboard` is a card that follows the order to filled, canceled or rejected, with `c` to cancel it while it is open and `d` for every field. A cancel or close of all is a table with a row for each order or position. A suggested limit price is rounded to the smallest price move of the symbol.
+- Enter on an order in `tp dashboard` opens it, with its prices, fill, status and history, and `c` and `m` to cancel or change it while it is open.
+- The question before an order in `tp dashboard` says what will be sent with one figure a line, and names the open orders that stay working after a close. `d` shows every field, grouped, and the command on lines that can be copied.
+- In `tp dashboard`, the estimated price, estimated value and open P&L in the question before a close or a market order follow the live quotes (a buy at the ask, a sell at the bid; a delayed quote says so), the order form shows a live bid and ask, the option chain says which contracts are live, and the boxes color sides, paper or live, P&L and statuses.
+- In `tp dashboard`, `n` on a stock or index shows its option chain where the broker lists options: pick the expiration, the strike and a call or put, then order that contract.
+- The dashboard of `tp streaming all` and `tp positions list --watch` shows each open position's profit or loss, moving with the last trade. Amounts counted in a coin keep the coin's decimals. This needs the scope `stream:market`.
+- A wide terminal shows two panes in `tp dashboard`: the order form, an order, a symbol or the option chain with what it is about beside it. Only the left one takes keys. A narrow terminal is unchanged.
+- `tp dashboard` starts an account on its first position, keeps the account's money and column names in sight as the screen scrolls, warns of a wide spread beside the form, says the day of a quote that is not today's, marks the price between the strikes of a chain, and totals the accounts it can read, saying of how many.
+- Tables at a terminal round money and color profit and loss; prices, quantities, JSON, `--filter` and piped output keep every digit. A record lists its id, name and status first, and rows have no rules between them.
+- Help lists the commands by what they are for and names fewer global flags under a command, and a mistyped flag or a symbol given as an account says what was likely meant.
+- Positions, quotes and tickers show the values needed to work out profit and loss, such as the point value and the minimum price move.
+
+**Security**
+
+- `tp logout` ends the login at the server too, so a copy of its tokens stops working. Before, it only deleted them from your machine. If the server cannot be reached, you are still signed out on your machine and a warning says that the login may still be live.
+- `tp login` over an existing login ends the earlier one. A running `tp streaming` goes on with the new login.
+
 ## 0.5.0
 
 **Streaming**

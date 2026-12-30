@@ -31,7 +31,8 @@ tp orders create "My account" --symbol AAPL --side buy --quantity 1 --order-type
 ## Examples
 
 Replace `"Alpaca Paper"` with the name or id of one of your accounts, and the values in `<angle brackets>` with ids that the list
-commands show. A command that works on a connection account can leave it out once you set a default:
+commands show. Orders, positions, quotes and options commands can leave the account out once you set a default. Commands that change the
+account itself, such as `tp connection-accounts lock`, always need it named:
 
 ```bash
 tp config set account "Alpaca Paper"
@@ -89,6 +90,15 @@ tp trades list --date-range last_7_days --symbol AAPL
 tp trades approve <trade-id>                                      # sends the orders of a manual trade to the broker
 ```
 
+### Dashboard
+
+```bash
+tp dashboard                                                      # every account; enter opens one, esc goes back, q quits (not in an order form)
+tp dashboard "Alpaca Paper"                                       # C cancels every open order, X closes every position
+tp dashboard "Alpaca Paper" BTC-USD                               # one symbol: quote, price chart, orders and an order form
+tp dashboard "Alpaca Paper" AAPL                                  # n opens the option chain, ? shows every key
+```
+
 ### Streaming
 
 ```bash
@@ -98,6 +108,18 @@ tp streaming quotes BTC-USD -o json --min-interval-ms 1000
 tp streaming orders
 tp streaming positions
 ```
+
+### Events
+
+```bash
+tp listen                                                         # one line of JSON for each order and position event
+tp listen --on order.filled --notify                              # a desktop notification for each fill
+tp listen --on 'order.*' --exec ./on-order.sh                     # your command, with the event on standard input
+tp listen --forward-to https://example.com/hooks --test           # a signed sample, secret in TP_FORWARD_SECRET
+```
+
+`--forward-to` signs each request: `TradersPost-Signature` is `sha256=` and the HMAC-SHA256 of `TradersPost-Timestamp`, a `.` and
+the body, keyed with your secret.
 
 ### Safety and scripting
 
@@ -114,8 +136,13 @@ tp api GET /v1/account
 
 - **Every operation of the API.** `tp --help` lists the commands, and `tp <command> --help` starts with examples to copy.
 - **Name your accounts.** Use an account's name or its id, and set a default with `tp config set account "My account"`.
+- **Watch and trade on one screen.** `tp dashboard` shows your accounts and drills into one, and a symbol of it. Every order,
+  change, cancel and close, of one or of all, shows a preview and is sent only when you answer `y`. Pick an option contract
+  by expiration and strike.
 - **Follow live data.** `tp streaming all AAPL` shows orders, positions and quotes in one dashboard. `--watch` follows a list, as in
   `tp positions list --watch`.
+- **Act on events.** `tp listen` runs your command, shows a notification or sends a signed webhook to your own server when an
+  order or a position changes, and, where the server offers these events, when a signal arrives or a trade is done.
 - **Preview first.** `--dry-run` shows what a write would do, on the commands that support it.
 - **Keep environments apart.** A profile (`--profile`) has its own server, login and default account.
 - **Reach the rest.** `tp api GET /v1/account` sends any request of the public API, `tp open` opens the web app, and `tp alias` saves
