@@ -2,6 +2,12 @@
 
 What changed in `tp` for the people who use it, newest first.
 
+## 0.7.1
+
+**Fixed**
+
+- An app that `tp new` makes from a demo has a README of its own, with its name and how to run it, in place of the one of the demo.
+
 ## 0.7.0
 
 **Breaking changes**
