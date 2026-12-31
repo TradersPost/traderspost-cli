@@ -2,6 +2,29 @@
 
 What changed in `tp` for the people who use it, newest first.
 
+## 0.7.0
+
+**Breaking changes**
+
+- `tp` 0.6.0 and older cannot read the stream any more, because its messages have a new shape. Update `tp` to keep `tp streaming`, `tp listen`, `tp dashboard` and `--watch` working.
+- A line of JSON from `tp streaming` is the message in that shape. `context` says whose it is, in place of the `connection_account_id`, `mode` and `broker_slug` at the top and of the `source` of a quote. `channel` replaces `stream`. `event` and `occurred_at` are on every one, `null` where they do not apply. `data` holds what the message is about under its name: `data.order` and its `data.fill`, `data.position`, `data.quote`, `data.signal`, `data.trade`, and `data.orders` or `data.positions` of a snapshot. Change a `--filter` such as `data.symbol` to `data.quote.symbol` or `data.order.symbol`.
+- One `status` message says that a broker connection, a market data feed or your signals and trades stopped or came back, in place of `account.status` and `source.status`. `context` says which, and `data.status` has its `state`, `reason` and `since`. What an `access.changed` message added and removed is in `data.access`.
+- An event of `tp listen` (printed, or given to `--exec` and `--forward-to`) uses the same names: `{"id", "type", "ts", "context", "channel", "event", "occurred_at", "data"}`. `account.id` is `context.connection_account_id`. `time` is `occurred_at`, which is `null` when the broker gives no time, and `ts` is when the server sent it. `data` holds what the event is about under its name: `{"order", "fill"}`, where `fill` is `null` when nothing filled, `{"position"}`, `{"signal"}` or `{"trade"}`. So `data.symbol` is `data.order.symbol` or `data.position.symbol`, and `data.id` of a trade is `data.trade.id`. `id`, `type` and `--on` are unchanged.
+- Events that `tp listen` still keeps on disk from an older version are not sent: they are moved to the `failed` folder and named. Let it deliver them before you update.
+
+**New**
+
+- `tp new` starts a trading app of your own: an empty app for iPhone, Android, the Mac and the browser, the same with a server that keeps the sign-in, a program without a screen in one of eight languages, or a copy of a demo app or of any repository on GitHub with a `traderspost.json`. It asks what you want at a terminal and takes flags in a script.
+- `tp analytics` shows the results of your Analytics page: `get-summary` for every metric, `get-cumulative-pnl`, `get-calendar` by day, week or month, `get-breakdown` by symbol, strategy, connection account or asset class, and `list-trades` and `get-trade` for the trades. It needs the scope `read:analytics`: a login from before it needs `tp login` again.
+- `tp market get-calendar` lists the trading days of a market with their hours. Holidays are left out and early closes are marked.
+- `tp market get-clock` shows whether a market is open, and when it next opens and closes.
+- `tp stocks list-dividends` lists cash dividends of stocks, by symbol and ex-dividend date.
+- `tp stocks list-splits` lists stock splits, reverse splits and stock dividends, by symbol and date.
+
+**Fixed**
+
+- `tp listen` and `tp streaming events` say again when signal or trade events stop arriving after they came back.
+
 ## 0.6.0
 
 **Breaking changes**
