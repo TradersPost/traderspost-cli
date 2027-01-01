@@ -2,6 +2,12 @@
 
 What changed in `tp` for the people who use it, newest first.
 
+## 0.8.0
+
+**New**
+
+- `tp new my-app --server typescript` makes an app whose server is in TypeScript too, so that the whole app is in one language.
+
 ## 0.7.1
 
 **Fixed**
